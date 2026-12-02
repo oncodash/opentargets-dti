@@ -5,25 +5,25 @@ row:
         final_type: drug
 
 transformers:
-    - map:
-        column: parentId
-        to_object: parent_drug
-        final_type: drug
-        via_relation: subclass_of
-    - split:
-        column: childChemblIds # [numpy.darray - shape (n,)]
-        to_object: child_drug
-        final_type: drug
-        via_relation: superclass_of
-    - nested:
-        keys:
-            - linkedTargets # [dictionary: key="rows" numpy.darray - shape (1,)]
-            - rows
-            - 0
-        to_object: gene
-        via_relation: has_target
-        # ex: {'rows': array(['', ''], dtype=object),'count': 2}
-        # [0] ou [1] ? FIXME
+    # - map:
+    #     column: parentId
+    #     to_object: parent_drug
+    #     final_type: drug
+    #     via_relation: subclass_of
+    # - split:
+    #     column: childChemblIds # [numpy.darray - shape (n,)]
+    #     to_object: child_drug
+    #     final_type: drug
+    #     via_relation: superclass_of
+    # - nested:
+    #     keys:
+    #         - linkedTargets # [dictionary: key="rows" numpy.darray - shape (1,)]
+    #         - rows
+    #         - 0
+    #     to_object: gene
+    #     via_relation: drug_has_target
+    #     # ex: {'rows': array(['', ''], dtype=object),'count': 2}
+    #     # [0] ou [1] ? FIXME
     - map:
         column: canonicalSmiles
         to_property: canonicalSmiles
@@ -46,10 +46,11 @@ transformers:
             - False
         output_true: True
         output_false: False
-    - map:
+    - replace:
         column: name
         to_property: drugName
         for_object: row_drug
+        forbidden: "'"
     - map:
         column: yearOfFirstApproval
         to_property: yearOfFirstApproval
@@ -64,8 +65,10 @@ transformers:
         for_object: row_drug
         consider_true:
             - True
+            - 1.0
         consider_false:
             - False
+            - 0.0
         output_true: True
         output_false: False
     - boolean:
@@ -74,25 +77,35 @@ transformers:
         for_object: row_drug
         consider_true:
             - True
+            - 1.0
         consider_false:
             - False
-            - None
+            - 0.0
         output_true: True
         output_false: False
-    - split:
+    - split_replace:
         column: tradeNames # [numpy.darray - shape (n,)]
         to_property: tradeName
         for_object: row_drug
-    - split:
+    - split_replace:
         column: synonyms # [numpy.darray - shape (n,)]
         to_property: synonym
         for_object: row_drug
+        forbidden: "'"
     - urls_to_prop:  # FIXME drugbank does not give 'urls' but only 'ids'
         column: crossReferences
         to_property: references
         for_object: row_drug
         key: 1
-    - map:
+    - replace:
         column: description
         to_property: description
         for_object: row_drug
+        forbidden: "'"
+    - replace:
+        column: name
+        to_property: visualisation_label
+        for_object: row_drug
+        forbidden: "'"
+metadata:
+        - data_source: open_targets_drug_molecule
